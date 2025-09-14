@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Interativo de Ultrassom Hepático</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Neutrals -->
+    <!-- Application Structure Plan: A tab-based thematic dashboard is used to separate foundational knowledge (Anatomy) from clinical applications (Pathologies). This structure is intuitive for learning, allowing users to first understand the normal liver structure and then explore various abnormalities in a structured manner. The user flow begins with an interactive anatomy diagram and then moves to a filterable view of different pathologies, each presented in a consistent card format with a complementary visual chart. This design prioritizes non-linear exploration and comparative learning over a static, linear document review. -->
+    <!-- Visualization & Content Choices: 
+        - Liver Segmentation: Report Info -> Liver Anatomy -> Goal: Organize/Inform -> Viz: Interactive HTML/CSS Diagram -> Interaction: Hover to highlight segments -> Justification: More engaging and educational than a static image, encouraging active user participation -> Method: HTML/Tailwind.
+        - Pathologies Comparison: Report Info -> Various liver diseases -> Goal: Compare/Inform -> Viz: Dynamic content cards + a summary bar chart for echogenicity -> Interaction: Buttons filter which pathology's details and corresponding chart data are displayed -> Justification: Organizes dense information cleanly and the chart provides a quick, comparative visual summary of a key diagnostic feature -> Library: Chart.js/Canvas.
+        - Steatosis Grading: Report Info -> Grades of fatty liver -> Goal: Show Progression -> Viz: Bar chart illustrating increasing echogenicity -> Interaction: Chart updates when 'Esteatose' is selected -> Justification: Effectively visualizes the concept of grading and disease progression, simplifying the information from the source document. -> Library: Chart.js/Canvas.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F7F4;
+            color: #333;
+        }
+        .tab-btn {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+        .tab-btn.active {
+            border-bottom-color: #3B82F6;
+            color: #3B82F6;
+            font-weight: 600;
+        }
+        .pathology-btn {
+            transition: all 0.3s ease;
+        }
+        .pathology-btn.active {
+            background-color: #3B82F6;
+            color: white;
+            transform: scale(1.05);
+        }
+        .segment {
+            transition: all 0.2s ease-in-out;
+            border: 1px solid #d1d5db;
+        }
+        .segment:hover {
+            transform: scale(1.05);
+            background-color: #BFDBFE;
+            z-index: 10;
+        }
+        .content-card {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 450px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div class="min-h-screen">
+        <header class="bg-white shadow-sm">
+            <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8">
+                <h1 class="text-2xl font-bold text-gray-800 tracking-tight">Guia Interativo de Ultrassom Hepático</h1>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+            <div class="bg-white rounded-lg shadow-md p-4 sm:p-6">
+                <nav class="flex space-x-4 border-b border-gray-200 mb-6">
+                    <button id="tab-anatomia" class="tab-btn py-2 px-4 text-sm sm:text-base">Anatomia</button>
+                    <button id="tab-patologias" class="tab-btn py-2 px-4 text-sm sm:text-base">Patologias</button>
+                </nav>
+
+                <div id="content-anatomia">
+                     <div class="mb-6">
+                        <h2 class="text-xl font-semibold text-gray-700 mb-2">Anatomia e Segmentação Hepática</h2>
+                        <p class="text-gray-600">
+                            Esta seção aborda a estrutura anatômica do fígado. O fígado é dividido em lobos e, funcionalmente, em oito segmentos independentes, conforme a classificação de Couinaud. Cada segmento possui seu próprio suprimento sanguíneo e drenagem biliar. Passe o mouse sobre os segmentos no diagrama abaixo para identificá-los. Compreender esta segmentação é fundamental para localizar lesões com precisão durante um exame de ultrassom.
+                        </p>
+                    </div>
+                    <div class="w-full max-w-2xl mx-auto p-4">
+                        <div class="relative w-full" style="padding-top: 75%;">
+                            <div class="absolute inset-0 grid grid-cols-10 grid-rows-6 gap-1">
+                                <div class="segment col-start-1 row-start-2 row-span-2 flex items-center justify-center rounded-lg bg-gray-50">
+                                    <span class="font-bold text-lg">II</span>
+                                </div>
+                                <div class="segment col-start-2 row-start-1 row-span-2 col-span-2 flex items-center justify-center rounded-lg bg-gray-50">
+                                    <span class="font-bold text-lg">III</span>
+                                </div>
+                                <div class="segment col-start-4 row-start-1 row-span-3 col-span-2 flex items-center justify-center rounded-lg bg-gray-50">
+                                    <span class="font-bold text-lg">IVa</span>
+                                </div>
+                                <div class="segment col-start-4 row-start-4 row-span-2 col-span-2 flex items-center justify-center rounded-lg bg-gray-50">
+                                    <span class="font-bold text-lg">IVb</span>
+                                </div>
+                                 <div class="segment col-start-2 row-start-4 row-span-1 col-span-2 flex items-center justify-center rounded-sm bg-gray-50 text-xs">
+                                    <span class="font-bold text-lg">I</span>
+                                </div>
+                                <div class="segment col-start-6 row-start-1 row-span-3 col-span-2 flex items-center justify-center rounded-lg bg-gray-50">
+                                    <span class="font-bold text-lg">VIII</span>
+                                </div>
+                                <div class="segment col-start-8 row-start-1 row-span-3 col-span-2 flex items-center justify-center rounded-lg bg-gray-50">
+                                    <span class="font-bold text-lg">VII</span>
+                                </div>
+                                <div class="segment col-start-6 row-start-4 row-span-3 col-span-2 flex items-center justify-center rounded-lg bg-gray-50">
+                                    <span class="font-bold text-lg">V</span>
+                                </div>
+                                <div class="segment col-start-8 row-start-4 row-span-3 col-span-2 flex items-center justify-center rounded-lg bg-gray-50">
+                                    <span class="font-bold text-lg">VI</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-center text-sm text-gray-500 mt-4">Diagrama simplificado da segmentação hepática de Couinaud.</p>
+                    </div>
+                </div>
+
+                <div id="content-patologias" class="hidden">
+                     <div class="mb-6">
+                        <h2 class="text-xl font-semibold text-gray-700 mb-2">Achados Patológicos Comuns</h2>
+                        <p class="text-gray-600">
+                            Aqui você pode explorar as características ultrassonográficas de diversas patologias hepáticas comuns. Selecione uma condição nos botões abaixo para ver uma descrição detalhada, os principais achados ao ultrassom e um gráfico comparativo da ecogenicidade típica das lesões. A ecogenicidade (brilho) de uma lesão em comparação com o parênquima hepático normal é uma pista diagnóstica crucial.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 mb-6 justify-center">
+                        <button class="pathology-btn text-xs sm:text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-2 px-4 rounded-full" data-pathology="geral">Visão Geral</button>
+                        <button class="pathology-btn text-xs sm:text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-2 px-4 rounded-full" data-pathology="cirrose">Cirrose</button>
+                        <button class="pathology-btn text-xs sm:text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-2 px-4 rounded-full" data-pathology="esteatose">Esteatose</button>
+                        <button class="pathology-btn text-xs sm:text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-2 px-4 rounded-full" data-pathology="cisto">Cisto Simples</button>
+                        <button class="pathology-btn text-xs sm:text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-2 px-4 rounded-full" data-pathology="hemangioma">Hemangioma</button>
+                        <button class="pathology-btn text-xs sm:text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-2 px-4 rounded-full" data-pathology="hnf">HNF</button>
+                        <button class="pathology-btn text-xs sm:text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-2 px-4 rounded-full" data-pathology="adenoma">Adenoma</button>
+                        <button class="pathology-btn text-xs sm:text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-2 px-4 rounded-full" data-pathology="chc">CHC</button>
+                    </div>
+
+                    <div id="pathology-details" class="bg-gray-50 p-4 rounded-lg min-h-[200px] content-card">
+                    </div>
+
+                    <div class="mt-8">
+                         <h3 id="chart-title" class="text-lg font-semibold text-center text-gray-700 mb-4">Ecogenicidade Típica das Lesões Hepáticas</h3>
+                        <div class="chart-container">
+                            <canvas id="pathologyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabs = {
+                anatomia: document.getElementById('tab-anatomia'),
+                patologias: document.getElementById('tab-patologias'),
+            };
+
+            const contents = {
+                anatomia: document.getElementById('content-anatomia'),
+                patologias: document.getElementById('content-patologias'),
+            };
+
+            const pathologyData = {
+                geral: {
+                    title: 'Visão Geral das Patologias Hepáticas',
+                    description: 'O ultrassom é uma ferramenta essencial na avaliação do fígado, permitindo a identificação de alterações difusas, como cirrose e esteatose, e lesões focais, como cistos e tumores. A ecogenicidade, ou seja, a forma como os tecidos refletem as ondas sonoras, é um dos principais parâmetros de análise. As lesões podem ser anecoicas (pretas), hipoecoicas (mais escuras que o fígado), isoecoicas (mesma ecogenicidade do fígado) ou hiperecoicas (mais brilhantes que o fígado).',
+                    findings: [
+                        'A avaliação inclui tamanho, contornos, ecotextura e ecogenicidade do parênquima.',
+                        'Presença de lesões focais ou difusas deve ser investigada.',
+                        'A vascularização, avaliada com Doppler, fornece informações adicionais.'
+                    ]
+                },
+                cirrose: {
+                    title: 'Cirrose Hepática',
+                    description: 'A cirrose representa o estágio final de diversas doenças hepáticas crônicas, caracterizada por fibrose e formação de nódulos regenerativos. A morfologia do fígado cirrótico na ultrassonografia é característica.',
+                    findings: [
+                        'Superfície hepática irregular ou serrilhada.',
+                        'Ecotextura grosseira e heterogênea.',
+                        'Aumento do lobo caudado em relação ao lobo direito.',
+                        'Sinais de hipertensão portal (aumento da veia porta, esplenomegalia, ascite).',
+                        'Presença de nódulos regenerativos.',
+                    ]
+                },
+                esteatose: {
+                    title: 'Esteatose Hepática (Fígado Gorduroso)',
+                    description: 'Acúmulo de gordura nos hepatócitos. É a doença hepática mais comum e geralmente se manifesta como um aumento difuso da ecogenicidade do parênquima hepático.',
+                    findings: [
+                        'Aumento da ecogenicidade do fígado ("fígado brilhante").',
+                        'Atenuação do feixe acústico posterior.',
+                        'Má visualização dos vasos hepáticos e do diafragma.',
+                        'Pode ser classificada em leve, moderada e acentuada.',
+                    ]
+                },
+                cisto: {
+                    title: 'Cisto Simples',
+                    description: 'Lesão benigna extremamente comum, preenchida por líquido. Geralmente não tem significado clínico.',
+                    findings: [
+                        'Lesão anecoica (completamente preta).',
+                        'Formato arredondado ou ovalado com paredes finas e bem definidas.',
+                        'Reforço acústico posterior (região posterior ao cisto aparece mais brilhante).',
+                        'Ausência de fluxo ao Doppler.',
+                    ]
+                },
+                hemangioma: {
+                    title: 'Hemangioma',
+                    description: 'É o tumor hepático benigno mais comum, consistindo em um emaranhado de vasos sanguíneos.',
+                    findings: [
+                        'Tipicamente se apresenta como um nódulo hiperecoico (brilhante).',
+                        'Bem definido, homogêneo.',
+                        'Pode apresentar reforço acústico posterior discreto.',
+                        'Geralmente não possui fluxo significativo ao Doppler colorido.',
+                    ]
+                },
+                hnf: {
+                    title: 'Hiperplasia Nodular Focal (HNF)',
+                    description: 'Segunda lesão hepática benigna mais comum, considerada uma resposta hiperplásica a uma anomalia vascular.',
+                    findings: [
+                        'Lesão bem definida, frequentemente isoecoica (difícil de ver).',
+                        'Presença de uma cicatriz central hiperecoica é um achado clássico, mas nem sempre presente.',
+                        'Padrão de vascularização radial ("em roda de carroça") ao Doppler.',
+                    ]
+                },
+                adenoma: {
+                    title: 'Adenoma Hepatocelular',
+                    description: 'Tumor benigno raro, mais comum em mulheres jovens em uso de contraceptivos orais. Possui potencial de sangramento e, raramente, de malignização.',
+                    findings: [
+                        'Apresentação variável: pode ser hipo, iso ou hiperecoico.',
+                        'Geralmente bem definido e encapsulado.',
+                        'Vascularização proeminente na periferia da lesão.',
+                    ]
+                },
+                chc: {
+                    title: 'Carcinoma Hepatocelular (CHC)',
+                    description: 'Principal tumor maligno primário do fígado, fortemente associado à cirrose. Qualquer nódulo sólido em um fígado cirrótico é suspeito para CHC.',
+                    findings: [
+                        'Apresentação variável, mas classicamente um nódulo hipoecoico.',
+                        'Pode ter um "halo" hipoecoico ao redor da lesão.',
+                        'Invasão vascular (trombose da veia porta) é um sinal de malignidade.',
+                        'Padrão de vascularização caótico ao Doppler.',
+                    ]
+                }
+            };
+
+            const detailsContainer = document.getElementById('pathology-details');
+            const pathologyButtons = document.querySelectorAll('.pathology-btn');
+            const chartTitle = document.getElementById('chart-title');
+            let activeTab = 'anatomia';
+            let activePathology = 'geral';
+
+            function renderPathologyDetails(pathologyKey) {
+                const data = pathologyData[pathologyKey];
+                if (!data) return;
+
+                let findingsHtml = data.findings.map(finding => `<li class="flex items-start"><span class="text-blue-500 mr-2 mt-1">&#10003;</span><span>${finding}</span></li>`).join('');
+
+                detailsContainer.innerHTML = `
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">${data.title}</h3>
+                    <p class="text-gray-600 mb-4">${data.description}</p>
+                    <ul class="space-y-2 text-gray-700">${findingsHtml}</ul>
+                `;
+            }
+
+            function switchTab(tabName) {
+                activeTab = tabName;
+                Object.keys(tabs).forEach(key => {
+                    const is_active = key === tabName;
+                    tabs[key].classList.toggle('active', is_active);
+                    contents[key].classList.toggle('hidden', !is_active);
+                });
+            }
+
+            function switchPathology(pathologyKey) {
+                activePathology = pathologyKey;
+                pathologyButtons.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.pathology === pathologyKey);
+                });
+                renderPathologyDetails(pathologyKey);
+                updateChart(pathologyKey);
+            }
+
+            tabs.anatomia.addEventListener('click', () => switchTab('anatomia'));
+            tabs.patologias.addEventListener('click', () => switchTab('patologias'));
+            
+            pathologyButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    switchPathology(btn.dataset.pathology);
+                });
+            });
+
+            const ctx = document.getElementById('pathologyChart').getContext('2d');
+            let pathologyChart = new Chart(ctx, {});
+
+            function updateChart(pathologyKey) {
+                if (pathologyChart) {
+                    pathologyChart.destroy();
+                }
+
+                let chartData;
+                let chartOptions = {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.x !== null) {
+                                        const value = context.parsed.x;
+                                        if (value === -1) label = 'Anecoico';
+                                        else if (value === 0) label = 'Hipoecoico';
+                                        else if (value === 1) label = 'Isoecoico';
+                                        else if (value === 2) label = 'Hiperecoico';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            min: -1.5,
+                            max: 2.5,
+                            ticks: {
+                                callback: function(value, index, values) {
+                                    switch (value) {
+                                        case -1: return 'Anecoico';
+                                        case 0: return 'Hipoecoico';
+                                        case 1: return 'Isoecoico';
+                                        case 2: return 'Hiperecoico';
+                                        default: return '';
+                                    }
+                                },
+                                font: { size: 10 }
+                            },
+                             grid: {
+                                color: '#e5e7eb'
+                             }
+                        },
+                        y: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                };
+
+                if (pathologyKey === 'esteatose') {
+                    chartTitle.textContent = 'Gradação da Esteatose Hepática';
+                    chartData = {
+                        labels: ['Leve', 'Moderada', 'Acentuada', 'Normal'],
+                        datasets: [{
+                            label: 'Ecogenicidade',
+                            data: [1.5, 2, 2.5, 1],
+                            backgroundColor: ['#A5B4FC', '#6366F1', '#4F46E5', '#E5E7EB'],
+                            borderColor: ['#818CF8', '#4F46E5', '#4338CA', '#D1D5DB'],
+                            borderWidth: 1,
+                            barPercentage: 0.6,
+                        }]
+                    };
+                    chartOptions.scales.x = {
+                         min: 0,
+                         max: 3,
+                         ticks: {
+                            callback: function(value, index, values) {
+                                if(value === 1) return 'Normal';
+                                if(value === 1.5) return 'Leve';
+                                if(value === 2) return 'Moderada';
+                                if(value === 2.5) return 'Acentuada';
+                                return '';
+                            }
+                         }
+                    };
+
+                } else {
+                    chartTitle.textContent = 'Ecogenicidade Típica das Lesões Hepáticas';
+                    const allData = {
+                        labels: ['CHC', 'Adenoma', 'HNF', 'Hemangioma', 'Cisto Simples'],
+                        datasets: [{
+                            label: 'Ecogenicidade',
+                            data: [0, 1, 1, 2, -1],
+                            backgroundColor: [
+                                '#FCA5A5', 
+                                '#FDBA74', 
+                                '#FDE047', 
+                                '#86EFAC', 
+                                '#93C5FD',
+                            ],
+                            borderColor: [
+                                '#F87171',
+                                '#FB923C',
+                                '#FACC15',
+                                '#4ADE80',
+                                '#60A5FA',
+                            ],
+                            borderWidth: 1,
+                            barPercentage: 0.6,
+                        }]
+                    };
+                    
+                    if (pathologyKey !== 'geral' && pathologyKey !== 'cirrose' && pathologyKey !== 'esteatose') {
+                         const singleLabel = allData.labels.find(l => l.toLowerCase().startsWith(pathologyKey.substring(0,3)));
+                         const singleIndex = allData.labels.indexOf(singleLabel);
+                         
+                         if(singleIndex > -1) {
+                            chartData = {
+                                labels: [singleLabel],
+                                datasets: [{
+                                    ...allData.datasets[0],
+                                    data: [allData.datasets[0].data[singleIndex]],
+                                    backgroundColor: [allData.datasets[0].backgroundColor[singleIndex]],
+                                    borderColor: [allData.datasets[0].borderColor[singleIndex]],
+                                }]
+                            };
+                             chartTitle.textContent = `Ecogenicidade Típica: ${singleLabel}`;
+                         } else {
+                             chartData = allData;
+                         }
+
+                    } else {
+                        chartData = allData;
+                    }
+                }
+                
+                pathologyChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: chartData,
+                    options: chartOptions,
+                });
+            }
+
+            switchTab('anatomia');
+            switchPathology('geral');
+        });
+    </script>
+</body>
+</html>
